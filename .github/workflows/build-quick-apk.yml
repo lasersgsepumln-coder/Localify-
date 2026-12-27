@@ -123,6 +123,7 @@ jobs:
             gh release upload "$TAG" "$APK_PATH" --clobber
           else
             gh release create "$TAG" "$APK_PATH" \
+              --target "${{ github.sha }}" \
               --title "Localify $TAG" \
               --notes "Descarga directa del APK de Localify $TAG para Android (incluye Localify AI y Personalización Absoluta)." \
               --latest

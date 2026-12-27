@@ -569,7 +569,9 @@
       }
 
       const releasesUrl = `https://github.com/${owner}/${repo}/releases`;
+      const actionsUrl = `https://github.com/${owner}/${repo}/actions/workflows/build-quick-apk.yml`;
       const latestApi = `https://api.github.com/repos/${owner}/${repo}/releases/latest`;
+      const listApi = `https://api.github.com/repos/${owner}/${repo}/releases?per_page=1`;
 
       const downloadBtn = document.getElementById('download-btn');
       const downloadLabel = document.getElementById('download-label');
@@ -580,26 +582,22 @@
       const releasesLink = document.getElementById('releases-link');
 
       releasesLink.href = releasesUrl;
-      downloadBtn.href = `${releasesUrl}/latest`;
+      downloadBtn.href = releasesUrl;
 
-      fetch(latestApi)
-        .then(res => {
-          if (!res.ok) throw new Error('no-release');
-          return res.json();
-        })
-        .then(data => {
-          const assets = Array.isArray(data.assets) ? data.assets : [];
-          const apkAsset = assets.find(a => a.name && a.name.toLowerCase().endsWith('.apk'));
-          const tag = data.tag_name || data.name || '';
-          if (tag) {
-            versionBadge.textContent = `Android · ${tag}`;
-          }
-          if (apkAsset) {
-            downloadBtn.href = apkAsset.browser_download_url;
-            downloadLabel.textContent = `Descargar ${apkAsset.name}`;
-            const mb = (apkAsset.size / (1024 * 1024)).toFixed(1);
-            sizeMeta.textContent = `${mb} MB · Descarga directa`;
-          }
+      function applyRelease(data) {
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const apkAsset = assets.find(a => a.name && a.name.toLowerCase().endsWith('.apk'));
+        const tag = data.tag_name || data.name || '';
+        if (tag) {
+          versionBadge.textContent = `Android · ${tag}`;
+        }
+        if (apkAsset && apkAsset.browser_download_url) {
+          downloadBtn.href = apkAsset.browser_download_url;
+          downloadBtn.setAttribute('download', apkAsset.name);
+          downloadLabel.textContent = `Descargar ${apkAsset.name}`;
+          const mb = (apkAsset.size / (1024 * 1024)).toFixed(1);
+          sizeMeta.textContent = `${mb} MB · Descarga directa`;
+          statusNote.textContent = 'Descarga directa lista (sin cuenta de GitHub ni ZIP).';
           if (data.published_at) {
             const dt = new Date(data.published_at);
             dateMeta.textContent = dt.toLocaleDateString('es-ES', {
@@ -608,10 +606,30 @@
               year: 'numeric'
             });
           }
+          return true;
+        }
+        return false;
+      }
+
+      fetch(latestApi)
+        .then(res => (res.ok ? res.json() : Promise.reject('no-latest')))
+        .then(data => {
+          if (!applyRelease(data)) throw new Error('no-apk');
         })
-        .catch(() => {
-          statusNote.textContent = 'Si aún no aparece una descarga directa, ejecuta el workflow en GitHub Actions para publicar la versión.';
-        });
+        .catch(() =>
+          fetch(listApi)
+            .then(res => (res.ok ? res.json() : Promise.reject('no-list')))
+            .then(list => {
+              if (!Array.isArray(list) || list.length === 0 || !applyRelease(list[0])) {
+                throw new Error('no-release-yet');
+              }
+            })
+            .catch(() => {
+              downloadBtn.href = actionsUrl;
+              downloadLabel.textContent = 'Publicar primera versión en Actions';
+              statusNote.textContent = 'Falta ejecutar Build APK Rápido una vez más para publicar el APK directo en Releases. Cuando termine, este botón descargará el archivo .apk automáticamente.';
+            })
+        );
     })();
   </script>
 </body>
