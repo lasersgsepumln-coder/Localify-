@@ -1,0 +1,80 @@
+name: Build APK Rápido (Sin Java ni Keystore)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_label:
+        description: "Etiqueta opcional para el archivo (ej: v4.0)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-quick-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17 en la nube
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Preparar debug.keystore y entorno
+        run: |
+          chmod +x gradlew
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore
+            else
+              keytool -genkeypair -noprompt \
+                -keystore debug.keystore \
+                -storepass android -keypass android \
+                -alias androiddebugkey \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Localify,O=Localify,C=US"
+            fi
+          fi
+
+      - name: Compilar APK instalable
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Preparar archivo APK
+        id: apk_info
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "4.0")
+          if [ -n "${{ inputs.release_label }}" ]; then
+            LABEL="${{ inputs.release_label }}"
+          else
+            LABEL="v${VERSION_NAME}"
+          fi
+          OUT_NAME="Localify-${LABEL}.apk"
+          SRC_APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          if [ -z "$SRC_APK" ]; then
+            echo "::error::No se encontró ningún APK en app/build/outputs/apk/debug"
+            exit 1
+          fi
+          cp "$SRC_APK" "${{ runner.temp }}/${OUT_NAME}"
+          echo "apk_path=${{ runner.temp }}/${OUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${OUT_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Subir APK descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk_info.outputs.apk_name }}
+          path: ${{ steps.apk_info.outputs.apk_path }}
+          retention-days: 90
