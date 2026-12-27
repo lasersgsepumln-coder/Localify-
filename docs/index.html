@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="glass">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A0812" />
+  <title>Localify — Descargar APK para Android</title>
+  <meta name="description" content="Descarga la última versión de Localify para Android: reproductor local de música, video y pódcasts con asistente de IA y personalización total." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0812;
+      --bg-glow-1: rgba(196, 155, 255, 0.24);
+      --bg-glow-2: rgba(54, 242, 138, 0.14);
+      --card: rgba(24, 20, 40, 0.72);
+      --card-solid: #181428;
+      --border: rgba(196, 155, 255, 0.26);
+      --text: #F6F6FA;
+      --muted: #B4B7CB;
+      --accent: #C49BFF;
+      --accent-2: #36F28A;
+      --on-accent: #130A24;
+      --radius: 22px;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="neon"] {
+      --bg: #000000;
+      --bg-glow-1: rgba(0, 255, 163, 0.22);
+      --bg-glow-2: rgba(0, 212, 255, 0.16);
+      --card: rgba(10, 14, 14, 0.88);
+      --card-solid: #0D1212;
+      --border: rgba(0, 255, 163, 0.55);
+      --accent: #00FFA3;
+      --accent-2: #00D4FF;
+      --on-accent: #001B12;
+      --radius: 16px;
+    }
+
+    html[data-theme="night"] {
+      --bg: #050505;
+      --bg-glow-1: rgba(255, 119, 0, 0.24);
+      --bg-glow-2: rgba(255, 179, 71, 0.12);
+      --card: rgba(20, 13, 8, 0.88);
+      --card-solid: #16100C;
+      --border: rgba(255, 119, 0, 0.4);
+      --accent: #FF7700;
+      --accent-2: #FFB347;
+      --on-accent: #1A0A00;
+      --radius: 18px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #F6F7FB;
+      --bg-glow-1: rgba(124, 58, 237, 0.12);
+      --bg-glow-2: rgba(16, 185, 129, 0.1);
+      --card: rgba(255, 255, 255, 0.88);
+      --card-solid: #FFFFFF;
+      --border: rgba(18, 19, 26, 0.12);
+      --text: #12131A;
+      --muted: #52566A;
+      --accent: #6D28D9;
+      --accent-2: #059669;
+      --on-accent: #FFFFFF;
+      --shadow: 0 20px 50px rgba(18, 19, 26, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(600px circle at 15% 5%, var(--bg-glow-1), transparent 65%),
+        radial-gradient(500px circle at 90% 20%, var(--bg-glow-2), transparent 65%);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding: 20px 16px 56px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: var(--on-accent);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+      flex-shrink: 0;
+    }
+
+    .theme-pills {
+      display: flex;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 999px;
+      backdrop-filter: blur(16px);
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-btn.active {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    /* Hero card */
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(196, 155, 255, 0.14);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-2);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 2.9rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.02rem;
+      max-width: 520px;
+      margin: 0 auto 26px;
+    }
+
+    .cta-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 340px;
+      min-height: 54px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 1.02rem;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.06); }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .meta-row span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-note {
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    /* Sections */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      backdrop-filter: blur(18px);
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .steps {
+      display: grid;
+      gap: 12px;
+    }
+
+    .step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+
+    html[data-theme="light"] .step {
+      background: rgba(18, 19, 26, 0.03);
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .step h3 { font-size: 0.96rem; font-weight: 700; margin-bottom: 2px; }
+    .step p { font-size: 0.87rem; color: var(--muted); }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .feature {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    html[data-theme="light"] .feature {
+      background: rgba(18, 19, 26, 0.025);
+    }
+
+    .feature strong {
+      display: block;
+      font-size: 0.94rem;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .feature span {
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    .warning-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .warning-box strong { color: var(--accent); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 26px;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--card-solid);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+        </div>
+        <span>Localify</span>
+      </div>
+      <div class="theme-pills" role="group" aria-label="Estilo visual">
+        <button class="theme-btn active" data-set-theme="glass">Glass</button>
+        <button class="theme-btn" data-set-theme="neon">Neón</button>
+        <button class="theme-btn" data-set-theme="night">Noche</button>
+        <button class="theme-btn" data-set-theme="light">Claro</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="badge">
+          <span class="dot"></span>
+          <span id="version-badge">Android · Última versión</span>
+        </div>
+        <h1>Tu música y video local, sin límites</h1>
+        <p class="subtitle">
+          Reproductor offline-first con asistente de IA integrado, audio en segundo plano que no se corta al jugar y personalización absoluta.
+        </p>
+
+        <div class="cta-group">
+          <a id="download-btn" class="btn-primary" href="#" rel="noopener">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="download-label">Descargar APK para Android</span>
+          </a>
+          <button id="copy-link-btn" class="btn-secondary" type="button">
+            Copiar enlace de esta página
+          </button>
+        </div>
+
+        <div class="meta-row" id="meta-row">
+          <span>Android 7.0+ (API 24)</span>
+          <span id="size-meta">Instalación directa</span>
+          <span id="date-meta">Sin cuenta ni anuncios</span>
+        </div>
+        <div class="status-note" id="status-note"></div>
+      </section>
+
+      <section class="card">
+        <h2>Cómo instalar Localify</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div>
+              <h3>Descarga el archivo APK</h3>
+              <p>Pulsa el botón <strong>Descargar APK para Android</strong> desde tu teléfono y espera a que termine.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div>
+              <h3>Permite apps desconocidas</h3>
+              <p>Abre el archivo descargado en <strong>Archivos / Files</strong> y activa el permiso para instalar apps de tu navegador.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div>
+              <h3>Instala y vincula tu carpeta</h3>
+              <p>Abre Localify y vincula tu carpeta de música o descargas de Seal desde la pantalla de Inicio.</p>
+            </div>
+          </div>
+        </div>
+        <div class="warning-box">
+          <strong>¿Te sale "No se instaló la app"?</strong> Si ya tenías una versión anterior de Localify instalada con otra firma, primero exporta tu respaldo JSON, desinstala la versión vieja y luego instala este APK.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Novedades incluidas</h2>
+        <div class="features">
+          <div class="feature">
+            <strong>Localify AI</strong>
+            <span>Asistente integrado que crea playlists, adjunta canciones de tu biblioteca, cambia el tema y responde dudas.</span>
+          </div>
+          <div class="feature">
+            <strong>Personalización Absoluta</strong>
+            <span>4 Mods (Glass, Neón, Noche y Material You), Modo Claro, ruleta de colores, fondo global y perfiles JSON.</span>
+          </div>
+          <div class="feature">
+            <strong>Audio indestructible</strong>
+            <span>Sigue escuchando música aunque abras juegos como Roblox u otras apps con audio, hasta que pauses tú.</span>
+          </div>
+          <div class="feature">
+            <strong>Portadas personalizadas</strong>
+            <span>Asigna portadas desde tu galería o extrae un frame de tus videos sin modificar los archivos originales.</span>
+          </div>
+          <div class="feature">
+            <strong>Regla de 10 minutos y Bucle</strong>
+            <span>Guarda el progreso en videos/pódcasts largos, permite reclasificar pistas y repetir la canción actual en bucle infinito.</span>
+          </div>
+          <div class="feature">
+            <strong>Exportación USB y .m3u8</strong>
+            <span>Organiza tus listas y expórtalas en .m3u8, .txt o respaldo completo JSON para compartir o llevar en USB.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Localify · Reproductor local para Android ·
+        <a id="releases-link" href="#" target="_blank" rel="noopener">Ver versiones en GitHub</a>
+      </p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Enlace copiado</div>
+
+  <script>
+    (function () {
+      // Theme switcher matching Localify's Mods
+      const buttons = document.querySelectorAll('[data-set-theme]');
+      const savedTheme = localStorage.getItem('localify_page_theme');
+      if (savedTheme) applyTheme(savedTheme);
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('localify_page_theme', theme);
+        buttons.forEach(b => b.classList.toggle('active', b.dataset.setTheme === theme));
+      }
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
+      });
+
+      // Copy share link
+      const toast = document.getElementById('toast');
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      document.getElementById('copy-link-btn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          showToast('Enlace de descarga copiado');
+        } catch {
+          showToast('Copia la URL desde la barra del navegador');
+        }
+      });
+
+      // Auto-detect GitHub owner/repo when hosted on GitHub Pages
+      const FALLBACK_OWNER = 'lasersgsepumln-coder';
+      const FALLBACK_REPO = 'Localify-';
+
+      let owner = FALLBACK_OWNER;
+      let repo = FALLBACK_REPO;
+      const hostMatch = window.location.hostname.match(/^([^.]+)\.github\.io$/i);
+      const pathParts = window.location.pathname.split('/').filter(Boolean);
+      if (hostMatch && pathParts.length >= 1) {
+        owner = hostMatch[1];
+        repo = pathParts[0];
+      }
+
+      const releasesUrl = `https://github.com/${owner}/${repo}/releases`;
+      const latestApi = `https://api.github.com/repos/${owner}/${repo}/releases/latest`;
+
+      const downloadBtn = document.getElementById('download-btn');
+      const downloadLabel = document.getElementById('download-label');
+      const versionBadge = document.getElementById('version-badge');
+      const sizeMeta = document.getElementById('size-meta');
+      const dateMeta = document.getElementById('date-meta');
+      const statusNote = document.getElementById('status-note');
+      const releasesLink = document.getElementById('releases-link');
+
+      releasesLink.href = releasesUrl;
+      downloadBtn.href = `${releasesUrl}/latest`;
+
+      fetch(latestApi)
+        .then(res => {
+          if (!res.ok) throw new Error('no-release');
+          return res.json();
+        })
+        .then(data => {
+          const assets = Array.isArray(data.assets) ? data.assets : [];
+          const apkAsset = assets.find(a => a.name && a.name.toLowerCase().endsWith('.apk'));
+          const tag = data.tag_name || data.name || '';
+          if (tag) {
+            versionBadge.textContent = `Android · ${tag}`;
+          }
+          if (apkAsset) {
+            downloadBtn.href = apkAsset.browser_download_url;
+            downloadLabel.textContent = `Descargar ${apkAsset.name}`;
+            const mb = (apkAsset.size / (1024 * 1024)).toFixed(1);
+            sizeMeta.textContent = `${mb} MB · Descarga directa`;
+          }
+          if (data.published_at) {
+            const dt = new Date(data.published_at);
+            dateMeta.textContent = dt.toLocaleDateString('es-ES', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric'
+            });
+          }
+        })
+        .catch(() => {
+          statusNote.textContent = 'Si aún no aparece una descarga directa, ejecuta el workflow en GitHub Actions para publicar la versión.';
+        });
+    })();
+  </script>
+</body>
+</html>

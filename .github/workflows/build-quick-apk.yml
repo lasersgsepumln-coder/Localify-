@@ -108,3 +108,23 @@ jobs:
           name: ${{ steps.apk_info.outputs.apk_name }}
           path: ${{ steps.apk_info.outputs.apk_path }}
           retention-days: 90
+
+      - name: Publicar descarga directa en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: ${{ steps.apk_info.outputs.apk_path }}
+          APK_NAME: ${{ steps.apk_info.outputs.apk_name }}
+        run: |
+          TAG="v$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "4.0")"
+          if [ -n "${{ inputs.release_label }}" ]; then
+            TAG="${{ inputs.release_label }}"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --title "Localify $TAG" \
+              --notes "Descarga directa del APK de Localify $TAG para Android (incluye Localify AI y Personalización Absoluta)." \
+              --latest
+          fi
+
