@@ -1,0 +1,6 @@
+{
+  "name": "Localify",
+  "description": "Reproductor local de música, podcasts y video sin nube ni login con playlists, ecualizador y listas para USB/carpeta.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

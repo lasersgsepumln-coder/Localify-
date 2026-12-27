@@ -1,0 +1,134 @@
+<resources>
+    <string name="app_name">Localify</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_podcasts">Video</string>
+
+    <!-- Common -->
+    <string name="greeting_morning">Buenos días</string>
+    <string name="greeting_afternoon">Buenas tardes</string>
+    <string name="greeting_evening">Buenas noches</string>
+    <string name="badge_offline">100% Local</string>
+    <string name="import_files">Importar archivos</string>
+    <string name="import_folder">Vincular carpeta</string>
+    <string name="reindex_folders">Reindexar</string>
+    <string name="backup_json">Respaldo JSON</string>
+    <string name="load_demo_audio">Cargar demo local</string>
+    <string name="demo_helper_text">Genera 4 pistas WAV reales en tu app para probar el reproductor, EQ y listas al instante.</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="create">Crear</string>
+    <string name="delete">Eliminar</string>
+    <string name="close">Cerrar</string>
+    <string name="done">Listo</string>
+    <string name="play">Reproducir</string>
+    <string name="pause">Pausar</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Siguiente</string>
+    <string name="shuffle">Aleatorio</string>
+    <string name="repeat">Repetir</string>
+    <string name="favorites">Favoritos</string>
+    <string name="history">Historial</string>
+    <string name="all">Todo</string>
+    <string name="music">Música</string>
+    <string name="videos">Videos</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="playlists">Playlists</string>
+    <string name="unknown_artist">Artista local</string>
+    <string name="unknown_album">Archivo local</string>
+
+    <!-- Theme -->
+    <string name="theme_title">Acento visual</string>
+    <string name="theme_green">Verde neón</string>
+    <string name="theme_lilac">Lila glass</string>
+
+    <!-- Home -->
+    <string name="home_empty_title">Tu video y música, estilo local</string>
+    <string name="home_empty_subtitle">Vincula tu carpeta de descargas de Seal (MP4, WEBM, MKV, MOV) y música (MP3, M4A, FLAC, OGG, WAV).</string>
+    <string name="home_quick_access">Acceso rápido</string>
+    <string name="home_continue_watching">En curso</string>
+    <string name="home_videos_section">Videos y Podcasts</string>
+    <string name="home_music_section">Música local</string>
+    <string name="home_recent_played">Recientes</string>
+    <string name="home_recent_imports">Importados recientemente</string>
+    <string name="home_usb_card_title">Listas para USB / Carpeta</string>
+    <string name="home_usb_card_subtitle">Organiza y exporta el orden seguro sin tocar tus carpetas.</string>
+    <string name="home_play_all">Reproducir todo</string>
+
+    <!-- Search -->
+    <string name="search_placeholder">Buscar título, artista, carpeta…</string>
+    <string name="search_empty_title">Explora tu colección local</string>
+    <string name="search_empty_hint">Filtra instantáneamente por nombre, artista, formato o notas guardadas.</string>
+    <string name="search_no_results">Sin resultados para tu búsqueda</string>
+
+    <!-- Library -->
+    <string name="library_title">Tu Biblioteca</string>
+    <string name="library_new_playlist">Nueva playlist</string>
+    <string name="library_usb_export">Listas USB</string>
+    <string name="library_playlist_name_hint">Nombre de la playlist</string>
+    <string name="library_playlist_desc_hint">Descripción opcional</string>
+    <string name="library_empty_tracks">Aún no hay archivos en esta vista</string>
+    <string name="library_empty_playlists">Crea tu primera playlist local para agrupar videos, podcasts y canciones.</string>
+    <string name="library_tracks_count">%1$d pistas</string>
+    <string name="library_add_to_playlist">Agregar a playlist</string>
+    <string name="library_clear_demo">Quitar demos</string>
+    <string name="library_remove_track">Quitar de la biblioteca</string>
+    <string name="library_mark_podcast">Clasificar como podcast</string>
+    <string name="library_mark_music">Clasificar como música</string>
+
+    <!-- Podcasts / Video -->
+    <string name="podcasts_title">Videos y Podcasts</string>
+    <string name="podcasts_subtitle">Reanuda tus descargas de Seal justo en el último segundo.</string>
+    <string name="podcasts_empty_title">Sin videos ni podcasts locales</string>
+    <string name="podcasts_empty_subtitle">Importa MP4, WEBM, MKV o MOV desde Seal, o marca cualquier audio largo como podcast.</string>
+    <string name="podcasts_resume_at">Reanudar %1$s</string>
+
+    <!-- Player -->
+    <string name="player_now_playing">Reproduciendo ahora</string>
+    <string name="player_mode_video">Video</string>
+    <string name="player_mode_audio">Solo Audio</string>
+    <string name="player_audio_only_badge">Modo audio · ahorro de batería</string>
+    <string name="player_fullscreen">Pantalla completa</string>
+    <string name="player_exit_fullscreen">Salir de pantalla completa</string>
+    <string name="player_lyrics_notes">Letras / Notas</string>
+    <string name="player_notes_hint">Escribe letras, marcas de tiempo o notas locales para esta pista…</string>
+    <string name="player_queue">Cola</string>
+    <string name="player_queue_empty">La cola está vacía</string>
+    <string name="player_speed">Velocidad</string>
+    <string name="player_sleep_timer">Temporizador</string>
+    <string name="player_sleep_off">Apagado</string>
+    <string name="player_sleep_minutes">%1$d min</string>
+    <string name="player_sleep_active">Apagar en %1$s</string>
+    <string name="player_equalizer">Ecualizador</string>
+    <string name="player_eq_unavailable">Ecualizador de hardware no disponible en este dispositivo; preset guardado.</string>
+    <string name="player_expand">Expandir reproductor</string>
+    <string name="player_collapse">Contraer reproductor</string>
+    <string name="player_double_tap_hint">Doble toque izq/der: -10s / +10s</string>
+
+    <!-- USB Export & Backup -->
+    <string name="usb_title">Listas para USB / Carpeta</string>
+    <string name="usb_copy_summary">Copiar resumen</string>
+    <string name="usb_share_summary">Compartir</string>
+    <string name="usb_save_m3u8">Guardar .m3u8</string>
+    <string name="usb_save_txt">Guardar .txt</string>
+    <string name="usb_empty_selection">No hay pistas en esta selección para organizar.</string>
+    <string name="usb_stats_format">%1$d archivos · %2$s · %3$s</string>
+    <string name="backup_title">Carpetas y Respaldo JSON</string>
+    <string name="backup_export_json">Exportar respaldo .json</string>
+    <string name="backup_import_json">Importar respaldo .json</string>
+    <string name="backup_folders_section">Carpetas vinculadas</string>
+    <string name="backup_no_folders">Sin carpetas vinculadas. Vincula tu carpeta de Seal o música para reindexar al instante.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_cover_art">Carátula de %1$s</string>
+    <string name="cd_favorite_toggle">Alternar favorito</string>
+    <string name="cd_theme_toggle">Cambiar acento de color</string>
+    <string name="cd_move_up">Subir en la cola</string>
+    <string name="cd_move_down">Bajar en la cola</string>
+    <string name="cd_remove_from_queue">Quitar de la cola</string>
+    <string name="cd_more_options">Más opciones</string>
+    <string name="cd_add_playlist">Agregar a playlist</string>
+</resources>
