@@ -17,19 +17,44 @@ jobs:
 
     steps:
       - name: Descargar código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Java 21 en la nube
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configurar Android SDK nativo
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "::error::No se encontró el Android SDK preinstalado en $SDK_DIR"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER=""
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          elif [ -x "$SDK_DIR/cmdline-tools/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/cmdline-tools/bin/sdkmanager"
+          elif [ -x "$SDK_DIR/tools/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_DIR/tools/bin/sdkmanager"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            set +o pipefail
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            set -o pipefail
+            echo "Licencias de Android SDK listas ($SDKMANAGER)"
+          else
+            echo "Usando SDK preinstalado sin sdkmanager adicional"
+          fi
 
       - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Preparar debug.keystore y entorno
         run: |
@@ -37,21 +62,26 @@ jobs:
           if [ ! -f .env ] && [ -f .env.example ]; then
             cp .env.example .env
           fi
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::No se encontró app/google-services.json; verifica haber sincronizado todos los archivos desde AI Studio."
+          fi
           if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore
+            if [ -f debug.keystore.base64 ] && tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore; then
+              echo "debug.keystore restaurado desde debug.keystore.base64"
             else
+              rm -f debug.keystore
               keytool -genkeypair -noprompt \
                 -keystore debug.keystore \
                 -storepass android -keypass android \
                 -alias androiddebugkey \
                 -keyalg RSA -keysize 2048 -validity 10000 \
                 -dname "CN=Localify,O=Localify,C=US"
+              echo "debug.keystore temporal generado"
             fi
           fi
 
       - name: Compilar APK instalable
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Preparar archivo APK
         id: apk_info
@@ -73,7 +103,7 @@ jobs:
           echo "apk_name=${OUT_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Subir APK descargable
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.apk_info.outputs.apk_name }}
           path: ${{ steps.apk_info.outputs.apk_path }}
