@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GraphicEq
@@ -33,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -83,7 +85,8 @@ fun HomeScreen(
     onDeleteTrack: (MediaItemEntity) -> Unit,
     onOpenUsbExport: () -> Unit,
     modifier: Modifier = Modifier,
-    onChangeCover: (MediaItemEntity) -> Unit = {}
+    onChangeCover: (MediaItemEntity) -> Unit = {},
+    onOpenAiAssistant: () -> Unit = {}
 ) {
     val extras = LocalLocalifyExtras.current
     val inProgress = remember(uiState.allTracks) { uiState.inProgressTracks }
@@ -153,7 +156,17 @@ fun HomeScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                    onClick = onOpenAiAssistant,
+                    modifier = Modifier.testTag("home_ai_assistant_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = stringResource(R.string.cd_open_ai),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
                 AccentThemeChip(
                     accentTheme = uiState.prefs.accentTheme,
                     onToggle = onToggleTheme
@@ -338,11 +351,20 @@ fun HomeScreen(
                 ) {
                     item {
                         QuickPillAction(
+                            icon = Icons.Default.AutoAwesome,
+                            label = "IA",
+                            accent = true,
+                            onClick = onOpenAiAssistant,
+                            tag = "home_quick_ai"
+                        )
+                    }
+                    item {
+                        QuickPillAction(
                             icon = Icons.Default.Refresh,
                             label = if (uiState.linkedFolders.isNotEmpty()) {
                                 "Reindexar (${uiState.linkedFolders.size})"
                             } else "Reindexar",
-                            accent = true,
+                            accent = false,
                             onClick = onReindexFolders,
                             tag = "home_reindex_folders_button"
                         )

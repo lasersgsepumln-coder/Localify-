@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ai.configureAppCheck
 import com.example.data.SupportedMedia
 import com.example.ui.LocalifyViewModel
 import com.example.ui.MainTab
@@ -64,6 +65,7 @@ import com.example.ui.screens.ExpandedPlayerSheet
 import com.example.ui.screens.FoldersAndBackupSheet
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LibraryScreen
+import com.example.ui.screens.LocalifyAiSheet
 import com.example.ui.screens.PlaylistPickerDialog
 import com.example.ui.screens.PodcastsVideoScreen
 import com.example.ui.screens.SearchScreen
@@ -84,6 +86,8 @@ private sealed interface PendingImageTarget {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Configure Firebase App Check with launch intent before any UI, ViewModels, or Firebase calls
+        configureAppCheck(this, intent)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -129,6 +133,8 @@ private fun LocalifyApp(vm: LocalifyViewModel) {
     val scope = rememberCoroutineScope()
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val playbackState by vm.playbackState.collectAsStateWithLifecycle()
+    val aiMessages by vm.aiMessages.collectAsStateWithLifecycle()
+    val aiUiState by vm.aiUiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var pendingExportContent by remember { mutableStateOf("") }
@@ -416,7 +422,8 @@ private fun LocalifyApp(vm: LocalifyViewModel) {
                         onSetCategory = { track, cat -> vm.setTrackCategory(track, cat) },
                         onDeleteTrack = { vm.deleteTrack(it) },
                         onOpenUsbExport = { vm.setShowUsbExportSheet(true) },
-                        onChangeCover = { vm.openTrackCoverSheet(it) }
+                        onChangeCover = { vm.openTrackCoverSheet(it) },
+                        onOpenAiAssistant = { vm.setShowAiSheet(true) }
                     )
 
                     MainTab.SEARCH -> SearchScreen(
@@ -463,7 +470,8 @@ private fun LocalifyApp(vm: LocalifyViewModel) {
                         onDeleteTrack = { vm.deleteTrack(it) },
                         onOpenThemeStudio = { vm.setShowThemeStudio(true) },
                         onEditPlaylist = { vm.openEditPlaylist(it) },
-                        onChangeCover = { vm.openTrackCoverSheet(it) }
+                        onChangeCover = { vm.openTrackCoverSheet(it) },
+                        onOpenAiAssistant = { vm.setShowAiSheet(true) }
                     )
 
                     MainTab.PODCASTS -> PodcastsVideoScreen(
@@ -541,6 +549,26 @@ private fun LocalifyApp(vm: LocalifyViewModel) {
                 onMoveQueueItem = { from, to -> vm.playerEngine.moveQueueItem(from, to) },
                 onRemoveQueueItem = { idx -> vm.playerEngine.removeFromQueue(idx) },
                 onEditTrackCover = { vm.openTrackCoverSheet(it) }
+            )
+        }
+
+        // Full-Screen Localify AI Assistant Overlay
+        AnimatedVisibility(
+            visible = uiState.showAiSheet,
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+        ) {
+            LocalifyAiSheet(
+                messages = aiMessages,
+                aiUiState = aiUiState,
+                trackCount = uiState.allTracks.size,
+                playlistCount = uiState.playlists.size,
+                favoritesCount = uiState.favorites.size,
+                onSendPrompt = { vm.sendAiPrompt(it) },
+                onRetry = { vm.retryLastAiPrompt() },
+                onClearChat = { vm.clearAiChat() },
+                onOpenPlaylist = { vm.openPlaylistFromAi(it) },
+                onDismiss = { vm.setShowAiSheet(false) }
             )
         }
 

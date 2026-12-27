@@ -131,4 +131,16 @@
     <string name="cd_remove_from_queue">Quitar de la cola</string>
     <string name="cd_more_options">Más opciones</string>
     <string name="cd_add_playlist">Agregar a playlist</string>
+
+    <!-- Localify AI Assistant -->
+    <string name="ai_title">Localify AI</string>
+    <string name="ai_subtitle">Soporte, playlists y organización local</string>
+    <string name="ai_welcome_title">¿En qué te ayudo hoy?</string>
+    <string name="ai_welcome_subtitle">Pídeme crear playlists, adjuntar canciones de tu biblioteca, cambiar el tema o resolver dudas de Localify.</string>
+    <string name="ai_input_hint">Pide una playlist o pregunta algo…</string>
+    <string name="ai_send">Enviar mensaje</string>
+    <string name="ai_clear_chat">Limpiar conversación</string>
+    <string name="ai_error_title">No se pudo conectar con la IA</string>
+    <string name="ai_retry">Reintentar</string>
+    <string name="cd_open_ai">Abrir asistente Localify AI</string>
 </resources>

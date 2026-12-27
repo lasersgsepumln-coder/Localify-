@@ -19,15 +19,26 @@ import com.example.data.ThemeProfileBackup
 import com.example.data.UserPrefs
 import com.example.player.LocalifyPlayerEngine
 import com.example.player.PlaybackState
+import android.util.Log
+import com.example.ai.AiActionBadge
+import com.example.ai.AiActionType
+import com.example.ai.AiChatMessage
+import com.example.ai.AiPlannedAction
+import com.example.ai.AiUiState
+import com.example.ai.LocalifyAiRepository
+import com.example.ai.LocalifyLibrarySnapshot
 import com.example.ui.theme.AccentTheme
 import com.example.ui.theme.ThemeProfile
 import com.example.ui.theme.UiMod
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -92,7 +103,8 @@ data class LocalifyUiState(
     val trackForPlaylistPicker: MediaItemEntity? = null,
     val trackForCoverSheet: MediaItemEntity? = null,
     val playlistForEdit: PlaylistModel? = null,
-    val pendingNewPlaylistCoverPath: String? = null
+    val pendingNewPlaylistCoverPath: String? = null,
+    val showAiSheet: Boolean = false
 ) {
     val hasDemoTracks: Boolean get() = allTracks.any { it.isDemo }
     val allPlaylistsCombined: List<PlaylistModel> get() = dynamicPlaylists + playlists
@@ -161,6 +173,15 @@ class LocalifyViewModel(application: Application) : AndroidViewModel(application
     private val _trackForCoverSheet = MutableStateFlow<MediaItemEntity?>(null)
     private val _playlistForEdit = MutableStateFlow<PlaylistModel?>(null)
     private val _pendingNewPlaylistCoverPath = MutableStateFlow<String?>(null)
+    private val _showAiSheet = MutableStateFlow(false)
+
+    private val aiRepository = LocalifyAiRepository()
+    private var nextAiMessageId = 1L
+    private val _aiMessages = MutableStateFlow<List<AiChatMessage>>(emptyList())
+    val aiMessages: StateFlow<List<AiChatMessage>> = _aiMessages.asStateFlow()
+
+    private val _aiUiState = MutableStateFlow<AiUiState>(AiUiState.Idle)
+    val aiUiState: StateFlow<AiUiState> = _aiUiState.asStateFlow()
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -209,9 +230,10 @@ class LocalifyViewModel(application: Application) : AndroidViewModel(application
         _showThemeStudio,
         _trackForCoverSheet,
         _playlistForEdit,
-        _pendingNewPlaylistCoverPath
-    ) { themeStudio, coverTrack, editPl, pendingNewPlCover ->
-        ModalStateC(themeStudio, coverTrack, editPl, pendingNewPlCover)
+        _pendingNewPlaylistCoverPath,
+        _showAiSheet
+    ) { themeStudio, coverTrack, editPl, pendingNewPlCover, showAi ->
+        ModalStateC(themeStudio, coverTrack, editPl, pendingNewPlCover, showAi)
     }
 
     private val baseCombinedFlow = combine(
@@ -254,7 +276,8 @@ class LocalifyViewModel(application: Application) : AndroidViewModel(application
             showThemeStudio = mC.themeStudio,
             trackForCoverSheet = mC.coverTrack,
             playlistForEdit = mC.editPl,
-            pendingNewPlaylistCoverPath = mC.pendingNewPlCover
+            pendingNewPlaylistCoverPath = mC.pendingNewPlCover,
+            showAiSheet = mC.showAi
         )
     }.stateIn(
         scope = viewModelScope,
@@ -321,10 +344,257 @@ class LocalifyViewModel(application: Application) : AndroidViewModel(application
         if (!show) _pendingNewPlaylistCoverPath.value = null
     }
     fun setShowThemeStudio(show: Boolean) { _showThemeStudio.value = show }
+    fun setShowAiSheet(show: Boolean) { _showAiSheet.value = show }
     fun openPlaylistPicker(track: MediaItemEntity?) { _trackForPlaylistPicker.value = track }
     fun openTrackCoverSheet(track: MediaItemEntity?) { _trackForCoverSheet.value = track }
     fun openEditPlaylist(playlist: PlaylistModel?) { _playlistForEdit.value = playlist }
     fun clearPendingNewPlaylistCover() { _pendingNewPlaylistCoverPath.value = null }
+
+    // --- Localify AI Assistant (Firebase AI Logic) ---
+    fun clearAiChat() {
+        aiRepository.clearHistory()
+        _aiMessages.value = emptyList()
+        _aiUiState.value = AiUiState.Idle
+    }
+
+    fun openPlaylistFromAi(playlistId: Long) {
+        _showAiSheet.value = false
+        _currentTab.value = MainTab.LIBRARY
+        _libraryFilter.value = LibraryFilter.PLAYLISTS
+        _selectedPlaylistId.value = playlistId
+    }
+
+    fun retryLastAiPrompt() {
+        val currentError = _aiUiState.value as? AiUiState.Error ?: return
+        sendAiPromptInternal(currentError.failedPrompt, appendUserBubble = false)
+    }
+
+    fun sendAiPrompt(rawPrompt: String) {
+        val prompt = rawPrompt.trim()
+        if (prompt.isEmpty() || _aiUiState.value is AiUiState.Loading) return
+        sendAiPromptInternal(prompt, appendUserBubble = true)
+    }
+
+    private fun sendAiPromptInternal(prompt: String, appendUserBubble: Boolean) {
+        if (appendUserBubble) {
+            _aiMessages.value = _aiMessages.value + AiChatMessage(
+                id = nextAiMessageId++,
+                isUser = true,
+                text = prompt
+            )
+        }
+        _aiUiState.value = AiUiState.Loading("Pensando…")
+
+        viewModelScope.launch {
+            try {
+                val stateSnap = uiState.value
+                val playSnap = playbackState.value
+                val snapshot = LocalifyLibrarySnapshot(
+                    tracks = stateSnap.allTracks,
+                    playlists = stateSnap.playlists,
+                    currentTrackId = playSnap.currentTrack?.id,
+                    isPlaying = playSnap.isPlaying,
+                    linkedFolderCount = stateSnap.linkedFolders.size,
+                    activeMod = stateSnap.prefs.themeProfile.uiMod,
+                    isLightMode = stateSnap.prefs.themeProfile.isLightMode,
+                    mixWithOtherApps = stateSnap.prefs.mixWithOtherApps,
+                    loopCurrentTrack = playSnap.loopCurrentUntilChange
+                )
+
+                val response = aiRepository.sendMessage(prompt, snapshot)
+                val badges = executeAiActions(response.actions, stateSnap)
+
+                _aiMessages.value = _aiMessages.value + AiChatMessage(
+                    id = nextAiMessageId++,
+                    isUser = false,
+                    text = response.reply,
+                    actions = badges
+                )
+                _aiUiState.value = AiUiState.Idle
+            } catch (e: TimeoutCancellationException) {
+                Log.e("LocalifyAI", "AI request timed out", e)
+                _aiUiState.value = AiUiState.Error(
+                    message = "La solicitud tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.",
+                    failedPrompt = prompt
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("LocalifyAI", "AI request failed", e)
+                _aiUiState.value = AiUiState.Error(
+                    message = e.localizedMessage ?: "Error al comunicarse con Localify AI.",
+                    failedPrompt = prompt
+                )
+            }
+        }
+    }
+
+    private suspend fun executeAiActions(
+        actions: List<AiPlannedAction>,
+        snapshot: LocalifyUiState
+    ): List<AiActionBadge> {
+        if (actions.isEmpty()) return emptyList()
+        val badges = mutableListOf<AiActionBadge>()
+        val tracksById = snapshot.allTracks.associateBy { it.id }
+        val playlistsById = snapshot.playlists.associateBy { it.entity.id }.toMutableMap()
+
+        for (action in actions) {
+            when (action.type) {
+                AiActionType.CREATE_PLAYLIST -> {
+                    val name = action.playlistName?.takeIf { it.isNotBlank() } ?: "Nueva Playlist IA"
+                    val desc = action.description.orEmpty()
+                    val newId = repository.createPlaylist(name, desc, null)
+                    val validTracks = action.trackIds.mapNotNull { tracksById[it] }.distinctBy { it.id }
+                    validTracks.forEach { track ->
+                        repository.addTrackToPlaylist(newId, track.id)
+                    }
+                    playlistsById[newId] = PlaylistModel(
+                        entity = com.example.data.PlaylistEntity(
+                            id = newId,
+                            name = name,
+                            description = desc
+                        ),
+                        tracks = validTracks,
+                        isDynamic = false
+                    )
+                    val label = if (validTracks.isNotEmpty()) {
+                        "Playlist «$name» creada · ${validTracks.size} pistas añadidas"
+                    } else {
+                        "Playlist «$name» creada"
+                    }
+                    badges.add(AiActionBadge(label = label, playlistId = newId, isSuccess = true))
+                }
+
+                AiActionType.ADD_TO_PLAYLIST -> {
+                    val target = action.playlistId?.let { playlistsById[it] }
+                        ?: action.playlistName?.let { targetName ->
+                            playlistsById.values.firstOrNull {
+                                it.entity.name.equals(targetName, ignoreCase = true)
+                            }
+                        }
+                    if (target == null) {
+                        val requestedName = action.playlistName ?: "seleccionada"
+                        badges.add(AiActionBadge(label = "No se encontró la playlist «$requestedName»", isSuccess = false))
+                    } else {
+                        val validTracks = action.trackIds.mapNotNull { tracksById[it] }.distinctBy { it.id }
+                        if (validTracks.isEmpty()) {
+                            badges.add(AiActionBadge(label = "No hubo pistas válidas para añadir", isSuccess = false))
+                        } else {
+                            validTracks.forEach { track ->
+                                repository.addTrackToPlaylist(target.entity.id, track.id)
+                            }
+                            badges.add(
+                                AiActionBadge(
+                                    label = "${validTracks.size} pistas añadidas a «${target.entity.name}»",
+                                    playlistId = target.entity.id,
+                                    isSuccess = true
+                                )
+                            )
+                        }
+                    }
+                }
+
+                AiActionType.REMOVE_FROM_PLAYLIST -> {
+                    val target = action.playlistId?.let { playlistsById[it] }
+                        ?: action.playlistName?.let { targetName ->
+                            playlistsById.values.firstOrNull {
+                                it.entity.name.equals(targetName, ignoreCase = true)
+                            }
+                        }
+                    if (target != null && action.trackIds.isNotEmpty()) {
+                        action.trackIds.forEach { tId ->
+                            repository.removeTrackFromPlaylist(target.entity.id, tId)
+                        }
+                        badges.add(
+                            AiActionBadge(
+                                label = "${action.trackIds.size} pistas quitadas de «${target.entity.name}»",
+                                playlistId = target.entity.id,
+                                isSuccess = true
+                            )
+                        )
+                    }
+                }
+
+                AiActionType.PLAY_TRACK -> {
+                    val track = action.trackId?.let { tracksById[it] }
+                    if (track != null) {
+                        val queue = snapshot.allTracks.ifEmpty { listOf(track) }
+                        playTrack(
+                            track = track,
+                            queue = queue,
+                            resumeFromSaved = true,
+                            openExpanded = false,
+                            startAudioOnly = action.audioOnly == true
+                        )
+                        badges.add(AiActionBadge(label = "Reproduciendo «${track.title}»", isSuccess = true))
+                    }
+                }
+
+                AiActionType.ADD_TO_QUEUE -> {
+                    val validTracks = action.trackIds.mapNotNull { tracksById[it] }.distinctBy { it.id }
+                    if (validTracks.isNotEmpty()) {
+                        validTracks.forEach { addToQueue(it) }
+                        badges.add(AiActionBadge(label = "${validTracks.size} pistas añadidas a la cola", isSuccess = true))
+                    }
+                }
+
+                AiActionType.SET_CATEGORY -> {
+                    val track = action.trackId?.let { tracksById[it] }
+                    val cat = action.category
+                    if (track != null && cat != null) {
+                        repository.setTrackCategoryLocked(track.id, cat)
+                        badges.add(AiActionBadge(label = "«${track.title}» movido a ${cat.label}", isSuccess = true))
+                    }
+                }
+
+                AiActionType.TOGGLE_FAVORITE -> {
+                    val track = action.trackId?.let { tracksById[it] }
+                    if (track != null) {
+                        repository.toggleFavorite(track)
+                        val msg = if (!track.isFavorite) "Añadido a favoritos: «${track.title}»" else "Quitado de favoritos: «${track.title}»"
+                        badges.add(AiActionBadge(label = msg, isSuccess = true))
+                    }
+                }
+
+                AiActionType.SET_UI_MOD -> {
+                    val mod = action.uiMod
+                    if (mod != null) {
+                        setUiMod(mod)
+                        badges.add(AiActionBadge(label = "Mod ${mod.label} activado", isSuccess = true))
+                    }
+                }
+
+                AiActionType.SET_LIGHT_MODE -> {
+                    val enabled = action.lightMode
+                    if (enabled != null) {
+                        setLightMode(enabled)
+                        badges.add(
+                            AiActionBadge(
+                                label = if (enabled) "Modo Claro activado" else "Modo Oscuro activado",
+                                isSuccess = true
+                            )
+                        )
+                    }
+                }
+
+                AiActionType.OPEN_PLAYLIST -> {
+                    val target = action.playlistId?.let { playlistsById[it] }
+                    if (target != null) {
+                        badges.add(
+                            AiActionBadge(
+                                label = "Abrir «${target.entity.name}»",
+                                playlistId = target.entity.id,
+                                isSuccess = true
+                            )
+                        )
+                    }
+                }
+
+                AiActionType.NONE -> Unit
+            }
+        }
+        return badges
+    }
 
     fun toggleAccentTheme() {
         val current = uiState.value.prefs.accentTheme
@@ -813,6 +1083,7 @@ class LocalifyViewModel(application: Application) : AndroidViewModel(application
         val themeStudio: Boolean,
         val coverTrack: MediaItemEntity?,
         val editPl: PlaylistModel?,
-        val pendingNewPlCover: String?
+        val pendingNewPlCover: String?,
+        val showAi: Boolean
     )
 }

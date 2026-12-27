@@ -94,7 +94,8 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     onOpenThemeStudio: () -> Unit = {},
     onEditPlaylist: (PlaylistModel) -> Unit = {},
-    onChangeCover: (MediaItemEntity) -> Unit = {}
+    onChangeCover: (MediaItemEntity) -> Unit = {},
+    onOpenAiAssistant: () -> Unit = {}
 ) {
     val selectedPlaylist = uiState.selectedPlaylist
     if (selectedPlaylist != null) {
@@ -153,6 +154,16 @@ fun LibraryScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            IconButton(
+                onClick = onOpenAiAssistant,
+                modifier = Modifier.testTag("library_ai_assistant_button")
+            ) {
+                Icon(
+                    Icons.Default.AutoAwesome,
+                    contentDescription = stringResource(R.string.cd_open_ai),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
             IconButton(
                 onClick = onOpenThemeStudio,
                 modifier = Modifier.testTag("library_theme_studio_button")
